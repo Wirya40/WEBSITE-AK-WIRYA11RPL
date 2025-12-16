@@ -2,36 +2,29 @@
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Truck } from "lucide-react";
 
-export default function OrderDetail() {
-  const { id } = useParams();
+export default function OrderDetailPage() {
+  const params = useParams();
+  const orderId = params.id;
 
   return (
-    <section className="max-w-3xl mx-auto px-6 py-10">
-
-      <Link href="/orders" className="flex items-center gap-2 text-[#4a6fa5] mb-6">
-        <ArrowLeft className="w-4 h-4" />
-        Kembali
+    <section className="max-w-4xl mx-auto px-6 py-10">
+      <Link
+        href="/orders"
+        className="text-sm text-blue-600 hover:underline"
+      >
+        ← Kembali ke Pesanan
       </Link>
 
-      <h1 className="text-2xl font-bold text-[#2e3a46]">Detail Pesanan</h1>
+      <h1 className="text-2xl font-bold mt-4">
+        Detail Pesanan
+      </h1>
 
-      <div className="bg-white p-6 rounded-xl border shadow-sm mt-4 grid gap-4">
-        <p><strong>ID Pesanan:</strong> {id}</p>
-        <p><strong>Status:</strong> Dalam Pengiriman</p>
-        <p><strong>Kurir:</strong> JNE Express</p>
-        <p><strong>Tracking:</strong> JN123456789</p>
+      <p className="mt-2 text-gray-600">
+        Order ID: <strong>{orderId}</strong>
+      </p>
 
-        <div className="mt-4">
-          <p className="font-semibold mb-2">Tracking Pengiriman:</p>
-
-          <div className="flex items-center gap-3 text-[#4a6fa5]">
-            <Truck />
-            Sedang dikirim ke alamat Anda...
-          </div>
-        </div>
-      </div>
+      {/* nanti bisa isi produk, total, status */}
     </section>
   );
 }

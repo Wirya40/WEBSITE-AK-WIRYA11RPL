@@ -15,13 +15,39 @@ export default function LoginPage() {
       alert('Isi username dan password terlebih dahulu');
       return;
     }
-    localStorage.setItem('user', JSON.stringify({ name: username }));
-    router.push('/');
+  
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+  
+    const user = users.find((u: any) => u.username === username);
+  
+    if (!user) {
+      alert('Akun belum terdaftar. Silakan daftar terlebih dahulu.');
+      router.push('/register');
+      return;
+    }
+  
+    if (user.password !== password) {
+      alert('Password salah!');
+      return;
+    }
+  
+    localStorage.setItem('isLoggedIn', 'true');
+    localStorage.setItem('user', JSON.stringify({ name: user.username }));
+  
+    const redirect = localStorage.getItem('redirectAfterLogin');
+    if (redirect) {
+      localStorage.removeItem('redirectAfterLogin');
+      router.push(redirect);
+    } else {
+      router.push('/');
+    }
   };
-
+  
   const handleBackHome = () => {
     router.push('/');
   };
+  
+  
 
   return (
     <div className="min-h-screen flex">

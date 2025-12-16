@@ -15,16 +15,23 @@ export default function RegisterPage() {
       alert('Semua data wajib diisi!');
       return;
     }
-
-    // Simpan data (contoh sederhana, biasanya pakai backend)
-    localStorage.setItem(
-      'newUser',
-      JSON.stringify({ username, email, password })
-    );
-
+  
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+  
+    // Cek username sudah dipakai
+    const exists = users.find((u) => u.username === username);
+    if (exists) {
+      alert('Username sudah terdaftar!');
+      return;
+    }
+  
+    users.push({ username, email, password });
+    localStorage.setItem('users', JSON.stringify(users));
+  
     alert('Pendaftaran berhasil! Silakan login.');
     router.push('/login');
   };
+  
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#e7e6e1] px-6">

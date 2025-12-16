@@ -6,6 +6,9 @@ import { Facebook, Twitter, Instagram, Youtube } from 'lucide-react';
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import Intro from "./components/Intro";
+import ProductSkeleton from "./components/ProductSkeleton";
+import ProductGrid from "./components/ProductGrid";
 
 
 interface Product {
@@ -15,6 +18,16 @@ interface Product {
   rating: number;
   image: string;
   tag?: string;
+}
+interface CartItem extends Product {
+  quantity: number;
+}
+
+interface Order {
+  id: string;
+  date: string;
+  items: CartItem[];
+  total: number;
 }
 
 
@@ -51,50 +64,130 @@ const formatIDR = (n: number) => 'Rp ' + n.toLocaleString('id-ID');
 
 export default function Page() {
 const [showAlert, setShowAlert] = useState(false);
-const [cart, setCart] = useState([]);
-  const [cartItems, setCartItems] = useState<Product[]>([]);
+
+
   const [showCart, setShowCart] = useState(false);
   const [user, setUser] = useState<{ name: string } | null>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [tempName, setTempName] = useState('');
   const router = useRouter();
+ 
+
+  const [showIntro, setShowIntro] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+ 
+
+  
+
+  useEffect(() => {
+    const seen = localStorage.getItem("introSeen");
+  
+    if (!seen) {
+      setShowIntro(true);
+    } else {
+      setLoadingProducts(false);
+    }
+  }, []);
+  
+  
+  
+  
+  
+  
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  
 
   // Load user and cart from localStorage once (inside component)
   useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-    if (savedUser) setUser(JSON.parse(savedUser));
-
     const savedCart = localStorage.getItem("cart");
-    if (savedCart) setCartItems(JSON.parse(savedCart));
+  
+    if (!savedCart) return;
+  
+    const rawCart: CartItem[] = JSON.parse(savedCart);
+  
+    const normalizedMap = rawCart.reduce<Record<number, CartItem>>(
+      (acc, item) => {
+        if (!acc[item.id]) {
+          acc[item.id] = { ...item, quantity: item.quantity ?? 1 };
+        } else {
+          acc[item.id].quantity += item.quantity ?? 1;
+        }
+        return acc;
+      },
+      {}
+    );
+  
+    const normalized = Object.values(normalizedMap);
+  
+    setCartItems(normalized);
   }, []);
-
+  
   // Cart handlers (contoh sinkron ke localStorage)
   const addToCart = (product: Product) => {
+    const isLoggedIn = localStorage.getItem("isLoggedIn");
+  
+    if (!isLoggedIn) {
+      alert("Silakan login terlebih dahulu untuk menambahkan produk ke keranjang");
+      localStorage.setItem("redirectAfterLogin", "/");
+      router.push("/login");
+      return;
+    }
+  
     setCartItems(prev => {
-      const updated = [...prev, product];
+      const exist = prev.find(p => p.id === product.id);
+  
+      const updated = exist
+        ? prev.map(p =>
+            p.id === product.id
+              ? { ...p, quantity: p.quantity + 1 }
+              : p
+          )
+        : [...prev, { ...product, quantity: 1 }];
+  
       localStorage.setItem("cart", JSON.stringify(updated));
       return updated;
     });
   };
+  
+  
+  
+  
 
-  const removeFromCart = (index: number) => {
+  const removeFromCart = (id: number) => {
     setCartItems(prev => {
-      const updated = prev.filter((_, i) => i !== index);
+      const updated = prev.filter(item => item.id !== id);
       localStorage.setItem("cart", JSON.stringify(updated));
       return updated;
     });
   };
-
+  
 
 
   const handleCheckout = () => {
-    setCart([]);             // kosongkan keranjang
-    setShowAlert(true);      // tampilkan notifikasi
+    if (cartItems.length === 0) return;
   
-    setTimeout(() => {
-      setShowAlert(false);   // hilangkan otomatis
-    }, 2000);
+    const newOrder = {
+      id: "ORD-" + Date.now(),
+      items: cartItems,
+      total: totalPrice,
+      date: new Date().toISOString().split("T")[0],
+      status: "Diproses",
+    };
+  
+    const prevOrders = JSON.parse(localStorage.getItem("orders") || "[]");
+    localStorage.setItem(
+      "orders",
+      JSON.stringify([...prevOrders, newOrder])
+    );
+  
+    setCartItems([]);
+    localStorage.removeItem("cart");
+  
+    setShowAlert(true);
+    setTimeout(() => setShowAlert(false), 2000);
   };
+  
+  
   
   
   
@@ -145,23 +238,56 @@ const [cart, setCart] = useState([]);
     "kutek peel off",
     "kulkas mini"
   ];
+  const totalPrice = cartItems.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
   
   
 
  
-  return (
-    <div className="min-h-screen bg-[#f7f6f3] font-poppins text-[#2e3a46]">
+  
+  return ( 
+  <div className="min-h-screen bg-[#f7f6f3] font-poppins text-[#2e3a46]">
+  
+  {showIntro && (
+      <Intro
+        duration={3000}
+        onFinish={() => {
+          localStorage.setItem("introSeen", "true");
+          setShowIntro(false);
+
+          setTimeout(() => {
+            setLoadingProducts(false);
+          }, 800);
+        }}
+      />
+    )}
+
 
     
+
       {/*          NAVBAR              */}
      
-
+      
       <header className="sticky top-0 z-50 bg-white shadow-md flex items-center px-6 py-3 justify-between">
+    
 
         {/* LOGO */}
         <div className="flex items-center gap-2">
-          <Image src="/images/logo5.png" alt="ElectaHome Logo" width={105} height={20} />
+        <Image
+          src="/images/logo5.png"
+          alt="ElectaHome Logo"
+          width={210}
+          height={40}
+          className="w-[105px] h-auto"
+          quality={100}
+          priority
+        />
+
         </div>
+
+
 
         {/* SEARCH */}
         <div className="flex-1 mx-8">
@@ -237,22 +363,53 @@ const [cart, setCart] = useState([]);
       <>
         <ul className="max-h-64 overflow-y-auto">
           {cartItems.map((item, index) => (
-            <li key={index} className="flex items-center justify-between p-3 border-b">
-              <div className="flex items-center gap-3">
-                <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
-                <div>
-                  <p className="text-sm font-medium">{item.name}</p>
-                  <p className="text-xs text-gray-500">Rp {item.price.toLocaleString("id-ID")}</p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => removeFromCart(index)}
-                className="text-red-500 hover:text-red-600 text-xs"
-              >
-                Hapus
-              </button>
-            </li>
+           <li key={item.id} className="p-3 border-b">
+           <div className="flex items-center gap-3">
+             <Image src={item.image} alt={item.name} width={40} height={40} />
+         
+             <div className="flex-1">
+               <p className="text-sm font-medium">{item.name}</p>
+               <p className="text-xs text-gray-500">
+                 {formatIDR(item.price)}
+               </p>
+         
+               <div className="flex items-center gap-2 mt-1">
+                 <button
+                   onClick={() =>
+                     setCartItems(prev =>
+                       prev.map(p =>
+                         p.id === item.id
+                           ? { ...p, quantity: Math.max(1, p.quantity - 1) }
+                           : p
+                       )
+                     )
+                   }
+                   className="px-2 border rounded"
+                 >
+                   −
+                 </button>
+         
+                 <span>{item.quantity}</span>
+         
+                 <button
+                   onClick={() =>
+                     setCartItems(prev =>
+                       prev.map(p =>
+                         p.id === item.id
+                           ? { ...p, quantity: p.quantity + 1 }
+                           : p
+                       )
+                     )
+                   }
+                   className="px-2 border rounded"
+                 >
+                   +
+                 </button>
+               </div>
+             </div>
+           </div>
+         </li>
+         
           ))}
         </ul>
 
@@ -264,12 +421,16 @@ const [cart, setCart] = useState([]);
  
         {/* CHECKOUT BUTTON */}
         <div className="p-4">
-          <button
-            onClick={handleCheckout}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-semibold text-sm"
-          >
-            Checkout
-          </button>
+        <button
+  onClick={() => {
+    setShowCart(false);
+    router.push("/checkout");
+  }}
+  className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold text-sm"
+>
+  Checkout
+</button>
+
         </div>
       </>
     )}
@@ -352,7 +513,14 @@ const [cart, setCart] = useState([]);
 
   <div className="mt-6 grid grid-cols-2 gap-4 max-w-md">
     <div className="bg-white rounded-lg p-4 shadow-sm flex items-center gap-3">
-      <Image src="/images/garansi.webp" alt="" width={40} height={30} className="w-16 h-12 object-cover rounded" />
+    <Image
+  src="/images/garansi.png"
+  alt="Garansi Resmi"
+  width={64}
+  height={48}
+  className="w-16 h-12 object-contain"
+/>
+
       <div>
         <p className="text-sm font-semibold">Garansi Resmi</p>
         <p className="text-xs text-gray-500">Layanan resmi 2 tahun</p>
@@ -360,7 +528,14 @@ const [cart, setCart] = useState([]);
     </div>
 
     <div className="bg-white rounded-lg p-4 shadow-sm flex items-center gap-3">
-      <Image src="/images/cepat.webp" alt="" width={40} height={30} className="w-16 h-12 object-cover rounded" />
+    <Image
+  src="/images/cepat.png"
+  alt="Pengiriman Cepat"
+  width={64}
+  height={48}
+  className="w-16 h-12 object-contain"
+/>
+
       <div>
         <p className="text-sm font-semibold">Pengiriman Cepat</p>
         <p className="text-xs text-gray-500">Dikirim dalam 1-3 hari</p>
@@ -390,7 +565,7 @@ const [cart, setCart] = useState([]);
 
       {/* Promo banners */}
       <section className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-      <div className="bg-[#f5f8fa] rounded-lg p-6 flex items-center justify-between">
+      <div className="bg-[#ffffff] rounded-lg p-6 flex items-center justify-between">
           <div>
           <h4 className="font-semibold text-[#2e3a46]">Promo Hemat Minggu Ini</h4>
         <p className="text-sm text-gray-700 mt-2">Diskon hingga 30%...</p>
@@ -398,12 +573,26 @@ const [cart, setCart] = useState([]);
           Belanja Sekarang
         </button>
           </div>
-          <Image src="/images/promo.png" alt="promo" width={100} height={80} className="hidden md:block" />
+          <Image
+  src="/images/pomo.png"
+  alt="Promo"
+  width={160}
+  height={120}
+  className="hidden md:block object-contain"
+  quality={100}
+/>
+
 
         </div>
 
         <div className="bg-white rounded-lg p-6 shadow-sm flex items-center gap-4">
-        <Image src="/images/gratis.jpg" alt="" width={60} height={60} />
+        <Image
+  src="/images/gratis.png"
+  alt="Gratis Ongkir"
+  width={80}
+  height={80}
+  className="object-contain"
+/>
           <div>
             <p className="text-sm font-semibold">Gratis Ongkir</p>
             <p className="text-xs text-gray-500">Untuk pembelian di atas Rp 1.000.000</p>
@@ -411,7 +600,13 @@ const [cart, setCart] = useState([]);
         </div>
 
         <div className="bg-white rounded-lg p-6 shadow-sm flex items-center gap-4">
-        <Image src="/images/support.jpg" alt="" width={60} height={60} />
+        <Image
+  src="/images/support.png"
+  alt="Customer Support"
+  width={80}
+  height={80}
+  className="object-contain"
+/>
           <div>
             <p className="text-sm font-semibold">Layanan 24/7</p>
             <p className="text-xs text-gray-500">Customer support siap membantu</p>
@@ -432,80 +627,34 @@ const [cart, setCart] = useState([]);
         </div>
       </section>
 
-      {/* Our Products section styled like the image's product grid */}
-      <section className="max-w-7xl mx-auto px-6 mb-16">
-  <h3 className="text-3xl font-extrabold text-[#4a6fa5] mb-6">Our Products</h3>
+      
+    {/* Our Products section */}
+    <section className="max-w-7xl mx-auto px-6 mb-24">
+  <h3 className="text-3xl font-extrabold text-[#4a6fa5] mb-6">
+    Our Products
+  </h3>
 
-  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
-    {products.map((p) => (
-      <Link href={`/product/${p.id}`} key={p.id}>
-      <motion.article
-        className="bg-white rounded-2xl shadow-sm p-4 hover:shadow-lg transition relative cursor-pointer"
-        initial={{ opacity: 0, y: 40 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        transition={{
-          type: "spring",
-          stiffness: 70,
-          damping: 14,
-          duration: 0.8
-        }}
-        viewport={{ margin: "-50px", once: false }}
-      >
-
-
-          {p.tag && (
-            <span className="absolute top-4 left-4 bg-[#2e3a46] text-white text-xs px-2 py-1 rounded">
-              {p.tag}
-            </span>
-          )}
-
-<div className="w-full h-64 flex items-center justify-center overflow-hidden bg-white rounded-xl">
-  <Image
-    src={p.image}
-    alt={p.name}
-    width={300}
-    height={300}
-    className="object-contain h-full"
-  />
-</div>
-
-
-
-
-          <h4 className="font-semibold text-gray-800">{p.name}</h4>
-          <div className="flex items-center justify-between mt-2 mb-4">
-            <div className="flex items-center gap-2">
-              <Star className="w-4 h-4 text-yellow-500" />
-              <span className="text-sm">{p.rating}</span>
-            </div>
-            <div className="text-black-700 font-bold">{formatIDR(p.price)}</div>
-          </div>
-
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              addToCart(p);
-            }}
-            className="w-full px-3 py-2 bg-[#4a6fa5] text-white rounded-md text-sm hover:bg-[#4a6fa5]"
-          >
-            Tambah ke Keranjang
-          </button>
-        </motion.article>
-      </Link>
-    ))}
+  <div className="min-h-[900px]">
+    {loadingProducts ? (
+      <ProductSkeleton count={8} />
+    ) : (
+      <ProductGrid
+        products={products}
+        addToCart={addToCart}
+      />
+    )}
   </div>
 </section>
 
 
 
+
+
       {/* CTA */}
-      <motion.section
-   className="bg-[#f5f8fa] py-16"
-  initial={{ opacity: 0, y: 30 }}
-  whileInView={{ opacity: 1, y: 0 }}
-  transition={{ duration: 0.8 }}
-  viewport={{ once: true }}
->
+      <motion.section className="bg-[#f5f8fa] py-16 mt-24">
+
+
+ 
   <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-10 text-center place-items-stretch">
     {/* Fitur 1 */}
     <div className="flex flex-col items-center justify-between bg-white rounded-2xl shadow p-6">

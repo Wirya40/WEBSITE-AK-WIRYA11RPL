@@ -38,13 +38,42 @@ export default function ProductDetail() {
 
   // Fungsi tambah ke keranjang
   const addToCart = () => {
+    const isLoggedIn = localStorage.getItem("isLoggedIn");
+  
+    if (!isLoggedIn) {
+      localStorage.setItem("redirectAfterLogin", `/product/${id}`);
+      router.push("/login");
+      return;
+    }
+  
     const newCart = [...cart, product];
     setCart(newCart);
     localStorage.setItem("cart", JSON.stringify(newCart));
-
+  
     setShowAlert(true);
     setTimeout(() => setShowAlert(false), 2000);
   };
+  
+
+  const handleBuyNow = () => {
+    const isLoggedIn = localStorage.getItem("isLoggedIn");
+  
+    if (!isLoggedIn) {
+      localStorage.setItem("redirectAfterLogin", "/checkout");
+      router.push("/login");
+      return;
+    }
+  
+    // ⬇️ MASUKKAN PRODUK KE CART DULU
+    const savedCart = JSON.parse(localStorage.getItem("cart") || "[]");
+  
+    const newCart = [...savedCart, product];
+  
+    localStorage.setItem("cart", JSON.stringify(newCart));
+  
+    router.push("/checkout");
+  };
+  
 
   if (!product) {
     return (
@@ -64,94 +93,122 @@ export default function ProductDetail() {
 
       {/* ================== ALERT ================== */}
       {showAlert && (
-        <div className="w-full bg-green-500 text-white text-center py-3 mb-6 font-semibold rounded-md shadow">
-          🛒 Produk berhasil ditambahkan ke keranjang
-        </div>
-      )}
+  <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-green-500 text-white px-6 py-3 rounded-xl shadow-lg z-50 text-sm font-semibold">
+    ✅ Produk berhasil ditambahkan ke keranjang
+  </div>
+)}
+
 
       {/* ================== NAVBAR KERANJANG ================== */}
-      <div className="w-full flex justify-end mb-6">
-        <div className="relative">
-          <button
-            onClick={() => setShowCartMenu(!showCartMenu)}
-            className="px-4 py-2 bg-[#A7C8F2] hover:bg-[#94B9E0] text-[#374151] rounded-lg shadow font-semibold"
-          >
-            🛒 Keranjang ({cart.length})
-          </button>
+      <div className="w-full flex justify-end mb-8">
+  <div className="relative">
+    <button
+      onClick={() => setShowCartMenu(!showCartMenu)}
+      className="flex items-center gap-2 px-5 py-3 bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition font-semibold"
+    >
+      🛒 Keranjang
+      <span className="bg-blue-600 text-white text-xs px-2 py-1 rounded-full">
+        {cart.length}
+      </span>
+    </button>
 
-          {showCartMenu && (
-            <div className="absolute right-0 mt-2 bg-white border rounded-lg shadow-lg w-64 p-3 z-50">
-              <h3 className="font-semibold text-[#374151] mb-2">Barang di Keranjang</h3>
+    {showCartMenu && (
+      <div className="absolute right-0 mt-3 bg-white border border-gray-200 rounded-2xl shadow-xl w-72 p-4 z-50">
+        <h3 className="font-semibold text-gray-800 mb-3">
+          Isi Keranjang
+        </h3>
 
-              {cart.length === 0 ? (
-                <p className="text-gray-500 text-sm">Keranjang masih kosong</p>
-              ) : (
-                <div className="max-h-56 overflow-y-auto">
-                  {cart.map((item, i) => (
-                    <div key={i} className="border-b py-2">
-                      <p className="font-semibold text-sm text-[#374151]">{item.name}</p>
-                      <p className="text-gray-600 text-sm">
-                        Rp {item.price.toLocaleString("id-ID")}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
+        {cart.length === 0 ? (
+          <p className="text-gray-500 text-sm">Keranjang masih kosong</p>
+        ) : (
+          <div className="max-h-60 overflow-y-auto space-y-3">
+            {cart.map((item, i) => (
+              <div key={i} className="flex justify-between text-sm">
+                <span className="font-medium text-gray-700">
+                  {item.name}
+                </span>
+                <span className="text-gray-600">
+                  Rp {item.price.toLocaleString("id-ID")}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
-              <button
-                onClick={() => router.push('/')}
-                className="w-full mt-3 py-2 bg-[#A7C8F2] text-[#374151] rounded-md font-semibold hover:bg-[#94B9E0]"
-              >
-                Checkout / Ke Home
-              </button>
-            </div>
-          )}
-        </div>
+        <button
+          onClick={() => router.push("/checkout")}
+          className="w-full mt-4 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition"
+        >
+          Checkout
+        </button>
       </div>
+    )}
+  </div>
+</div>
+
 
       {/* ================== DETAIL PRODUK ================== */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
 
         {/* FOTO PRODUK */}
-        <div className="relative w-full h-[450px] bg-[#FFFFFF] rounded-xl shadow p-4 border">
-          <Image src={product.image} alt={product.name} fill className="object-contain rounded-lg" />
-        </div>
+        <div className="relative w-full h-[480px] bg-white rounded-2xl shadow-sm border p-6">
+  <Image
+    src={product.image}
+    alt={product.name}
+    fill
+    className="object-contain"
+  />
+</div>
+
 
         {/* DETAIL PRODUK */}
         <div>
-          <div className="inline-block bg-[#F7EEDB] text-[#374151] px-3 py-1 rounded-md text-sm font-semibold shadow">
-            Official Store
-          </div>
+  <span className="inline-block bg-blue-100 text-blue-700 px-4 py-1 rounded-full text-xs font-semibold">
+    Official Store
+  </span>
 
-          <h1 className="text-3xl font-bold mt-3 text-[#374151]">{product.name}</h1>
+  <h1 className="text-3xl font-bold mt-4 text-gray-800 leading-snug">
+    {product.name}
+  </h1>
 
-          <div className="flex items-center gap-2 mt-2 text-sm text-[#6B7280]">
-            <span className="text-yellow-500">⭐ {product.rating}</span>
-            <span>| 1 Penilaian</span>
-          </div>
+  <div className="flex items-center gap-3 mt-3 text-sm text-gray-500">
+    <span className="text-yellow-500 font-semibold">
+      ⭐ {product.rating}
+    </span>
+    <span>| Terjual 100+</span>
+  </div>
 
-          <div className="mt-4">
-            <p className="line-through text-gray-400 text-lg">
-              Rp {(product.price + 1500000).toLocaleString('id-ID')}
-            </p>
-            <p className="text-3xl font-bold text-[#374151]">
-              Rp {product.price.toLocaleString('id-ID')}
-            </p>
-          </div>
+  <div className="mt-6">
+    <p className="line-through text-gray-400 text-lg">
+      Rp {(product.price + 1500000).toLocaleString("id-ID")}
+    </p>
+    <p className="text-3xl font-extrabold text-gray-800">
+      Rp {product.price.toLocaleString("id-ID")}
+    </p>
+  </div>
+
+  <p className="mt-4 text-gray-600 text-sm leading-relaxed">
+    {product.description}
+  </p>
+
 
           {/* Tombol */}
-          <div className="mt-6 flex gap-4">
-            <button className="bg-[#A7C8F2] hover:bg-[#94B9E0] text-[#374151] px-6 py-3 rounded-lg font-semibold shadow-md transition">
-              Beli Sekarang
-            </button>
+          <div className="mt-8 flex gap-4">
+  <button
+    onClick={handleBuyNow}
+    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-semibold shadow-md transition"
+  >
+    Beli Sekarang
+  </button>
 
-            <button
-              onClick={addToCart}
-              className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-[#F2F2F2] transition"
-            >
-              Tambah ke Keranjang
-            </button>
-          </div>
+  <button
+    onClick={addToCart}
+    className="flex-1 border border-gray-300 py-4 rounded-xl font-semibold hover:bg-gray-100 transition"
+  >
+    + Keranjang
+  </button>
+</div>
+
 
         </div>
       </div>
@@ -159,17 +216,26 @@ export default function ProductDetail() {
       {/* ================== PRODUK LAINNYA ================== */}
       <h2 className="text-2xl font-semibold mt-14 mb-4 text-[#374151]">Produk Lainnya</h2>
 
-      <div className="flex gap-5 overflow-x-auto pb-3 scrollbar-hide">
-        {otherProducts.map((item) => (
-          <Link key={item.id} href={`/product/${item.id}`} className="min-w-[180px] bg-white border rounded-lg shadow p-3 hover:shadow-lg transition">
-            <div className="relative w-full h-40 bg-[#FFFFFF] rounded-md">
-              <Image src={item.image} alt={item.name} fill className="object-contain" />
-            </div>
-            <p className="mt-2 font-semibold text-sm text-[#374151]">{item.name}</p>
-            <p className="text-[#374151] font-bold text-sm">Rp {item.price.toLocaleString('id-ID')}</p>
-          </Link>
-        ))}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+  {otherProducts.map((item) => (
+    <Link
+      key={item.id}
+      href={`/product/${item.id}`}
+      className="bg-white border rounded-2xl p-4 shadow-sm hover:shadow-md transition"
+    >
+      <div className="relative w-full h-40">
+        <Image src={item.image} alt={item.name} fill className="object-contain" />
       </div>
+      <p className="mt-3 font-semibold text-sm text-gray-800 line-clamp-2">
+        {item.name}
+      </p>
+      <p className="text-gray-800 font-bold text-sm mt-1">
+        Rp {item.price.toLocaleString("id-ID")}
+      </p>
+    </Link>
+  ))}
+</div>
+
 
       {/* BACK HOME */}
       <div className="mt-10 flex justify-center">

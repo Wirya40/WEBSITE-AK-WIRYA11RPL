@@ -1,65 +1,49 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-
-interface Order {
-  id: string;
-  product: string;
-  date: string;
-  status: string;
-}
+import Link from "next/link";
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
 
   useEffect(() => {
-    setOrders([
-      {
-        id: "ORD-123456",
-        product: "Kulkas 2 Pintu Sharp",
-        date: "2025-01-22",
-        status: "Dalam Pengiriman",
-      },
-      {
-        id: "ORD-987654",
-        product: "AC Panasonic 1 PK",
-        date: "2025-01-18",
-        status: "Selesai",
-      },
-    ]);
+    const saved = localStorage.getItem("orders");
+    if (saved) {
+      setOrders(JSON.parse(saved));
+    }
   }, []);
 
   return (
     <section className="max-w-4xl mx-auto px-6 py-10">
-      <h1 className="text-3xl font-bold text-[#2e3a46] mb-4">Pesanan Saya</h1>
+      <h1 className="text-3xl font-bold mb-6">Pesanan Saya</h1>
 
-      {/* Tombol Back to Home */}
       <Link
         href="/"
-        className="inline-block mb-6 px-4 py-2 rounded-md border border-gray-300 hover:bg-gray-100 transition text-sm text-gray-700"
+        className="inline-block mb-6 text-sm text-blue-600"
       >
         ← Back to Home
       </Link>
 
-      <div className="grid gap-4">
-        {orders.map((o) => (
-          <Link
-            key={o.id}
-            href={`/orders/${o.id}`}
-            className="bg-white p-5 rounded-xl border shadow-sm hover:shadow-md transition flex justify-between items-center"
-          >
-            <div>
-              <p className="font-semibold text-lg">{o.product}</p>
+      {orders.length === 0 ? (
+        <p className="text-gray-500">Belum ada pesanan</p>
+      ) : (
+        <div className="grid gap-4">
+          {orders.map((o) => (
+            <div
+              key={o.id}
+              className="bg-white p-5 rounded-xl border shadow-sm"
+            >
+              <p className="font-semibold">{o.id}</p>
               <p className="text-sm text-gray-500">{o.date}</p>
-            </div>
-
-            <div className="text-right">
               <p className="text-[#4a6fa5] font-medium">{o.status}</p>
+              <p className="mt-2 font-semibold">
+              Total: Rp {(o.total ?? 0).toLocaleString("id-ID")}
+
+              </p>
             </div>
-          </Link>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
