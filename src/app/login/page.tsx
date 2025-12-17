@@ -1,6 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 
 import { User, Lock, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -12,36 +13,33 @@ export default function LoginPage() {
 
   const handleLogin = () => {
     if (!username.trim() || !password.trim()) {
-      alert('Isi username dan password terlebih dahulu');
+      toast.warning('Username dan password wajib diisi');
       return;
     }
   
     const users = JSON.parse(localStorage.getItem('users') || '[]');
-  
     const user = users.find((u: any) => u.username === username);
   
     if (!user) {
-      alert('Akun belum terdaftar. Silakan daftar terlebih dahulu.');
+      toast.error('Akun belum terdaftar');
       router.push('/register');
       return;
     }
   
     if (user.password !== password) {
-      alert('Password salah!');
+      toast.error('Password yang Anda masukkan salah');
       return;
     }
+  
+    toast.success('Login berhasil! Selamat datang 👋');
   
     localStorage.setItem('isLoggedIn', 'true');
     localStorage.setItem('user', JSON.stringify({ name: user.username }));
   
     const redirect = localStorage.getItem('redirectAfterLogin');
-    if (redirect) {
-      localStorage.removeItem('redirectAfterLogin');
-      router.push(redirect);
-    } else {
-      router.push('/');
-    }
+    router.push(redirect || '/');
   };
+  
   
   const handleBackHome = () => {
     router.push('/');
